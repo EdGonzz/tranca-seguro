@@ -1,15 +1,32 @@
-const strengthSpan = document.getElementById(
-  "strength-span"
-) as HTMLSpanElement;
-const passwordStrength = document.getElementById(
-  "password-strength"
-) as HTMLDivElement;
+export type PasswordStrengthLabel = "Débil" | "Medio" | "Fuerte";
+export type PasswordStrengthLevel = "weak" | "medium" | "strong";
 
-export const getPasswordStrength = (
+export type PasswordStrengthResult = {
+  score: number;
+  level: PasswordStrengthLevel;
+  label: PasswordStrengthLabel;
+};
+
+const MIN_SCORABLE_LENGTH = 8;
+
+const STRENGTH_STYLES: Record<
+  PasswordStrengthLevel,
+  { className: string; color: string }
+> = {
+  weak: { className: "password-strength-weak", color: "red" },
+  medium: { className: "password-strength-medium", color: "orange" },
+  strong: { className: "password-strength-strong", color: "#28a745" },
+};
+
+export const calculatePasswordStrength = (
   length: number,
   useNumbers: boolean,
   useSymbols: boolean
-) => {
+): PasswordStrengthResult => {
+  if (length < MIN_SCORABLE_LENGTH) {
+    return { score: 0, level: "weak", label: "Débil" };
+  }
+
   let score = 0;
 
   if (length >= 12) score++;
@@ -18,23 +35,46 @@ export const getPasswordStrength = (
   if (useSymbols) score++;
 
   if (score <= 1) {
-    passwordStrength.classList.remove("password-strength-medium");
-    passwordStrength.classList.remove("password-strength-strong");
-    passwordStrength.classList.add("password-strength-weak");
-    strengthSpan.style.color = "red";
-    return "Débil";
+    return { score, level: "weak", label: "Débil" };
   }
   if (score <= 3) {
-    passwordStrength.classList.remove("password-strength-medium");
-    passwordStrength.classList.remove("password-strength-strong");
-    passwordStrength.classList.add("password-strength-medium");
-    strengthSpan.style.color = "orange";
-    return "Medio";
-  } else {
-    passwordStrength.classList.remove("password-strength-weak");
-    passwordStrength.classList.remove("password-strength-medium");
-    passwordStrength.classList.add("password-strength-strong");
-    strengthSpan.style.color = "#28a745";
-    return "Fuerte";
+    return { score, level: "medium", label: "Medio" };
   }
+  return { score, level: "strong", label: "Fuerte" };
+};
+
+export const getPasswordStrength = (
+  length: number,
+  useNumbers: boolean,
+  useSymbols: boolean
+): PasswordStrengthLabel => {
+  const { level, label } = calculatePasswordStrength(
+    length,
+    useNumbers,
+    useSymbols
+  );
+
+  if (typeof document !== "undefined") {
+    const strengthSpan = document.getElementById(
+      "strength-span"
+    ) as HTMLSpanElement | null;
+    const passwordStrength = document.getElementById(
+      "password-strength"
+    ) as HTMLDivElement | null;
+
+    if (passwordStrength) {
+      passwordStrength.classList.remove(
+        "password-strength-weak",
+        "password-strength-medium",
+        "password-strength-strong"
+      );
+      passwordStrength.classList.add(STRENGTH_STYLES[level].className);
+    }
+
+    if (strengthSpan) {
+      strengthSpan.style.color = STRENGTH_STYLES[level].color;
+    }
+  }
+
+  return label;
 };

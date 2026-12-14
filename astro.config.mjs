@@ -10,9 +10,21 @@ export default defineConfig({
   },
   env: {
     schema: {
-      CHARACTERS: envField.string({ context: 'client', access: 'public' }),
-      NUMBERS: envField.string({ context: 'client', access: 'public' }),
-      SYMBOLS: envField.string({ context: 'client', access: 'public' }),
+      CHARACTERS: envField.string({
+        context: 'client',
+        access: 'public',
+        default: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
+      }),
+      NUMBERS: envField.string({
+        context: 'client',
+        access: 'public',
+        default: '0123456789',
+      }),
+      SYMBOLS: envField.string({
+        context: 'client',
+        access: 'public',
+        default: '!@#$%^&*()_+-=[]{}|;:,.<>?',
+      }),
     }
   }
 });
