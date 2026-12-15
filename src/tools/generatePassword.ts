@@ -13,10 +13,16 @@ export type PasswordOptions = {
   random?: () => number;
 };
 
-const filterCharacters = (chars: string, excludeAmbiguous: boolean): string[] =>
-  chars
-    .split("")
-    .filter((char) => !excludeAmbiguous || !AMBIGUOUS_CHARACTERS.includes(char));
+const LOWERCASE_LETTER_RE = /\p{Ll}/u;
+const UPPERCASE_LETTER_RE = /\p{Lu}/u;
+
+const filterCharacters = (
+  chars: Iterable<string>,
+  excludeAmbiguous: boolean
+): string[] =>
+  Array.from(chars).filter(
+    (char) => !excludeAmbiguous || !AMBIGUOUS_CHARACTERS.includes(char)
+  );
 
 const nextRandomIndex = (length: number, random: () => number): number => {
   const value = random();
@@ -24,6 +30,14 @@ const nextRandomIndex = (length: number, random: () => number): number => {
   return Math.floor(clamped * length);
 };
 
+/**
+ * Generates a password from the enabled character classes.
+ *
+ * When `passwordLength` is at least the number of active character pools, the
+ * result is guaranteed to include at least one character from each active pool.
+ * Shorter positive lengths still return a password of the requested length drawn
+ * exclusively from the enabled pools.
+ */
 export function generatePassword({
   passwordLength = DEFAULT_PASSWORD_LENGTH,
   useLowercase = true,
@@ -33,12 +47,27 @@ export function generatePassword({
   excludeAmbiguous = false,
   random = Math.random,
 }: PasswordOptions = {}): string {
+  if (!Number.isSafeInteger(passwordLength)) {
+    throw new RangeError("passwordLength must be a finite integer");
+  }
+
   if (passwordLength <= 0) {
     return "";
   }
 
-  const lowercaseChars = CHARACTERS.replace(/[^a-z]/g, "");
-  const uppercaseChars = CHARACTERS.replace(/[^A-Z]/g, "");
+  const lowercaseChars: string[] = [];
+  const uppercaseChars: string[] = [];
+  const otherConfiguredChars: string[] = [];
+
+  for (const char of Array.from(CHARACTERS)) {
+    if (LOWERCASE_LETTER_RE.test(char)) {
+      lowercaseChars.push(char);
+    } else if (UPPERCASE_LETTER_RE.test(char)) {
+      uppercaseChars.push(char);
+    } else {
+      otherConfiguredChars.push(char);
+    }
+  }
 
   const enabledPools: string[][] = [];
 
@@ -48,6 +77,10 @@ export function generatePassword({
   }
   if (useUppercase) {
     const pool = filterCharacters(uppercaseChars, excludeAmbiguous);
+    if (pool.length > 0) enabledPools.push(pool);
+  }
+  if (useLowercase && useUppercase && otherConfiguredChars.length > 0) {
+    const pool = filterCharacters(otherConfiguredChars, excludeAmbiguous);
     if (pool.length > 0) enabledPools.push(pool);
   }
   if (useNumbers) {

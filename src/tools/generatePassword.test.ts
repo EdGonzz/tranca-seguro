@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   AMBIGUOUS_CHARACTERS,
   DEFAULT_PASSWORD_LENGTH,
@@ -19,6 +19,11 @@ function createSeededRandom(seed: number): () => number {
 }
 
 describe("generatePassword", () => {
+  afterEach(() => {
+    vi.doUnmock("astro:env/client");
+    vi.resetModules();
+  });
+
   it("uses the default length when passwordLength is omitted", () => {
     const random = createSeededRandom(101);
     const password = generatePassword({ random });
@@ -46,6 +51,31 @@ describe("generatePassword", () => {
 
     expect(generatePassword({ passwordLength: 0, random })).toBe("");
     expect(generatePassword({ passwordLength: -5, random })).toBe("");
+  });
+
+  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 2.5, 16.1])(
+    "throws RangeError when passwordLength is not a finite integer (%s)",
+    (invalidLength) => {
+      const random = createSeededRandom(13);
+
+      expect(() =>
+        generatePassword({ passwordLength: invalidLength, random })
+      ).toThrow(RangeError);
+    }
+  );
+
+  it("generates a valid password when length is smaller than the number of enabled classes", () => {
+    const random = createSeededRandom(55);
+    const password = generatePassword({
+      passwordLength: 2,
+      useLowercase: true,
+      useUppercase: true,
+      useNumbers: true,
+      useSymbols: true,
+      random,
+    });
+
+    expect(password).toHaveLength(2);
   });
 
   it("includes every enabled character class even under degenerate randomness", () => {
@@ -119,6 +149,50 @@ describe("generatePassword", () => {
     expect(lettersOnly).toMatch(/^[a-zA-Z]+$/);
     expect(lettersOnly).toMatch(/[a-z]/);
     expect(lettersOnly).toMatch(/[A-Z]/);
+  });
+
+  it("preserves configured non-ASCII characters when numbers and symbols are disabled", async () => {
+    vi.resetModules();
+    vi.doMock("astro:env/client", () => ({
+      CHARACTERS: "ñá",
+      NUMBERS: "0123456789",
+      SYMBOLS: "!@#",
+    }));
+
+    const { generatePassword: generateWithNonAscii } = await import(
+      "./generatePassword"
+    );
+    const password = generateWithNonAscii({
+      passwordLength: 16,
+      useNumbers: false,
+      useSymbols: false,
+      random: createSeededRandom(321),
+    });
+
+    expect(password).toHaveLength(16);
+    expect(password).toMatch(/^[ñá]+$/);
+  });
+
+  it("preserves configured caseless non-ASCII characters on the default compatible path", async () => {
+    vi.resetModules();
+    vi.doMock("astro:env/client", () => ({
+      CHARACTERS: "あいう",
+      NUMBERS: "0123456789",
+      SYMBOLS: "!@#",
+    }));
+
+    const { generatePassword: generateWithCaseless } = await import(
+      "./generatePassword"
+    );
+    const password = generateWithCaseless({
+      passwordLength: 12,
+      useNumbers: false,
+      useSymbols: false,
+      random: createSeededRandom(654),
+    });
+
+    expect(password).toHaveLength(12);
+    expect(password).toMatch(/^[あいう]+$/);
   });
 
   it("throws when no character class is enabled", () => {
