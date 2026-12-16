@@ -43,6 +43,32 @@ export const calculatePasswordStrength = (
   return { score, level: "strong", label: "Fuerte" };
 };
 
+export const clearPasswordStrength = (label = "No disponible"): void => {
+  if (typeof document === "undefined") {
+    return;
+  }
+
+  const strengthSpan = document.getElementById(
+    "strength-span"
+  ) as HTMLSpanElement | null;
+  const passwordStrength = document.getElementById(
+    "password-strength"
+  ) as HTMLDivElement | null;
+
+  if (passwordStrength) {
+    passwordStrength.classList.remove(
+      "password-strength-weak",
+      "password-strength-medium",
+      "password-strength-strong"
+    );
+  }
+
+  if (strengthSpan) {
+    strengthSpan.textContent = label;
+    strengthSpan.style.color = "";
+  }
+};
+
 export const getPasswordStrength = (
   length: number,
   useNumbers: boolean,

@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import {
   calculatePasswordStrength,
+  clearPasswordStrength,
   getPasswordStrength,
   type PasswordStrengthLabel,
 } from "./getPasswordStrength";
@@ -112,7 +113,7 @@ describe("getPasswordStrength", () => {
 
   it("clears previous strength classes when transitioning strength levels in the DOM", () => {
     const classes = new Set<string>();
-    const strengthSpan = { style: { color: "" } };
+    const strengthSpan = { textContent: "", style: { color: "" } };
     const passwordStrength = {
       classList: {
         add: (...names: string[]) => names.forEach((n) => classes.add(n)),
@@ -136,5 +137,10 @@ describe("getPasswordStrength", () => {
 
     expect(getPasswordStrength(16, true, true)).toBe("Fuerte");
     expect([...classes]).toEqual(["password-strength-strong"]);
+
+    clearPasswordStrength();
+    expect([...classes]).toEqual([]);
+    expect(strengthSpan.style.color).toBe("");
+    expect(strengthSpan.textContent).toBe("No disponible");
   });
 });

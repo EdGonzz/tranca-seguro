@@ -42,15 +42,30 @@ import Inputs from "./Inputs.astro";
     "generate-password"
   ) as HTMLButtonElement;
 
+  const CRYPTO_ERROR_MESSAGE =
+    "No se pudo generar una contraseña segura en este navegador";
+
   $generatePassword.addEventListener("click", (e) => {
     e.preventDefault();
 
-    updatePassword();
-    toast({
-      message: "Contraseña Generada",
-      type: "success",
-    });
+    const generated = updatePassword();
+    toast(
+      generated
+        ? {
+            message: "Contraseña Generada",
+            type: "success",
+          }
+        : {
+            message: CRYPTO_ERROR_MESSAGE,
+            type: "error",
+          }
+    );
   });
 
-  updatePassword();
+  if (!updatePassword()) {
+    toast({
+      message: CRYPTO_ERROR_MESSAGE,
+      type: "error",
+    });
+  }
 </script>
