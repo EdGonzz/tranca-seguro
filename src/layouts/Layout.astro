@@ -53,6 +53,12 @@ import "@fontsource-variable/ubuntu-sans-mono";
     class="flex flex-col min-h-screen bg-background-light dark:bg-background-dark font-display text-slate-800 dark:text-slate-200"
   >
     <slot />
+    <div
+      id="toast-container"
+      aria-live="polite"
+      aria-atomic="false"
+      aria-relevant="additions text"
+    ></div>
   </body>
 </html>
 
