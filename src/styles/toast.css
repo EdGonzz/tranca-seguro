@@ -33,6 +33,10 @@
   background: #28a745;
 }
 
+.toast.toast-error {
+  background: #dc2626;
+}
+
 .toast.show {
   opacity: 1;
   transform: translateY(0);

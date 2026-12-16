@@ -394,13 +394,27 @@ describe("getSecureRandomIndex", () => {
     expect(getRandomValuesMax).toHaveBeenCalledTimes(1);
   });
 
-  it("accepts providers that mutate the buffer in place and return void", () => {
-    const inPlaceProvider = vi.fn((buffer: Uint32Array) => {
-      buffer[0] = 42;
-    });
+  it("throws when getRandomValues returns void or an empty Uint32Array", () => {
+    const voidProvider = vi.fn(() => undefined) as unknown as (
+      array: Uint32Array
+    ) => Uint32Array;
+    expect(() => getSecureRandomIndex(10, voidProvider)).toThrow(
+      /non-empty Uint32Array/i
+    );
 
-    expect(getSecureRandomIndex(10, inPlaceProvider)).toBe(2);
-    expect(inPlaceProvider).toHaveBeenCalledTimes(1);
+    const emptyProvider = vi.fn(() => new Uint32Array(0));
+    expect(() => getSecureRandomIndex(10, emptyProvider)).toThrow(
+      /non-empty Uint32Array/i
+    );
+  });
+
+  it("throws instead of hanging when a broken provider always returns rejected values", () => {
+    const alwaysRejected = createSequenceRandomValues([0xffffffff]);
+
+    expect(() => getSecureRandomIndex(10, alwaysRejected)).toThrow(
+      /repeatedly returned out-of-range values/i
+    );
+    expect(alwaysRejected).toHaveBeenCalledTimes(1000);
   });
 
   it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 0x1_0000_0001])(

@@ -3,8 +3,8 @@ type ToastOptions = {
   message: string;
   /** Duration in ms (default 3000) */
   duration?: number;
-  /** Type for styling: 'info' | 'success' */
-  type?: "info" | "success";
+  /** Type for styling: 'info' | 'success' | 'error' */
+  type?: "info" | "success" | "error";
 };
 
 /**

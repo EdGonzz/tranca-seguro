@@ -4,8 +4,9 @@ export const DEFAULT_PASSWORD_LENGTH = 16;
 export const AMBIGUOUS_CHARACTERS = "0O1lI";
 
 const UINT32_RANGE = 0x1_0000_0000;
+const MAX_REJECTION_ATTEMPTS = 1000;
 
-export type RandomValuesFn = (array: Uint32Array) => Uint32Array | void;
+export type RandomValuesFn = (array: Uint32Array) => Uint32Array;
 
 export type PasswordOptions = {
   passwordLength?: number;
@@ -22,6 +23,7 @@ export type PasswordOptions = {
   random?: () => number;
   /**
    * Optional custom `getRandomValues` provider for testing Web Crypto behavior.
+   * Must populate and return a non-empty `Uint32Array`, matching `Crypto.getRandomValues`.
    * Ignored when `random` is provided.
    */
   getRandomValues?: RandomValuesFn;
@@ -64,18 +66,24 @@ export const getSecureRandomIndex = (
   const limit = UINT32_RANGE - (UINT32_RANGE % max);
   const buffer = new Uint32Array(1);
 
-  while (true) {
+  for (let attempt = 0; attempt < MAX_REJECTION_ATTEMPTS; attempt++) {
     const result = getRandomValues(buffer);
-    const value = (result ?? buffer)[0];
 
-    if (value === undefined) {
-      throw new Error("getRandomValues did not populate the requested buffer");
+    if (!(result instanceof Uint32Array) || result.length === 0) {
+      throw new Error(
+        "getRandomValues must populate and return a non-empty Uint32Array"
+      );
     }
 
+    const value = result[0];
     if (value < limit) {
       return value % max;
     }
   }
+
+  throw new Error(
+    "Failed to sample an unbiased random index: random provider repeatedly returned out-of-range values"
+  );
 };
 
 const filterCharacters = (
