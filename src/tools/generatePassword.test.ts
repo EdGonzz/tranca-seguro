@@ -3,6 +3,7 @@ import {
   AMBIGUOUS_CHARACTERS,
   DEFAULT_PASSWORD_LENGTH,
   generatePassword,
+  getSecureRandomIndex,
 } from "./generatePassword";
 
 /**
@@ -18,8 +19,20 @@ function createSeededRandom(seed: number): () => number {
   };
 }
 
+function createSequenceRandomValues(values: number[]) {
+  let index = 0;
+  return vi.fn((buffer: Uint32Array) => {
+    const next = values[index % values.length];
+    index += 1;
+    buffer[0] = next >>> 0;
+    return buffer;
+  });
+}
+
 describe("generatePassword", () => {
   afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
     vi.doUnmock("astro:env/client");
     vi.resetModules();
   });
@@ -253,4 +266,166 @@ describe("generatePassword", () => {
       previous = current;
     }
   });
+
+  it("uses Web Crypto API by default and never calls Math.random", () => {
+    const mathRandomSpy = vi.spyOn(Math, "random");
+    const cryptoSpy = vi.spyOn(globalThis.crypto, "getRandomValues");
+
+    const first = generatePassword({
+      passwordLength: 20,
+      useLowercase: true,
+      useUppercase: true,
+      useNumbers: true,
+      useSymbols: true,
+    });
+    const second = generatePassword({
+      passwordLength: 20,
+      useLowercase: true,
+      useUppercase: true,
+      useNumbers: true,
+      useSymbols: true,
+    });
+
+    expect(first).toHaveLength(20);
+    expect(second).toHaveLength(20);
+    expect(first).not.toBe(second);
+    expect(first).toMatch(/[a-z]/);
+    expect(first).toMatch(/[A-Z]/);
+    expect(first).toMatch(/[0-9]/);
+    expect(first).toMatch(/[^a-zA-Z0-9]/);
+    expect(cryptoSpy).toHaveBeenCalled();
+    expect(mathRandomSpy).not.toHaveBeenCalled();
+  });
+
+  it("supports a custom getRandomValues provider for deterministic Web Crypto generation", () => {
+    const mathRandomSpy = vi.spyOn(Math, "random");
+    // Include 0xffffffff so rejection sampling is exercised during generation.
+    const getRandomValues = createSequenceRandomValues([
+      0xffffffff, 0, 1, 2, 3, 4, 5, 6, 7,
+    ]);
+
+    const password = generatePassword({
+      passwordLength: 8,
+      useLowercase: true,
+      useUppercase: true,
+      useNumbers: true,
+      useSymbols: true,
+      getRandomValues,
+    });
+
+    expect(password).toHaveLength(8);
+    expect(password).toMatch(/[a-z]/);
+    expect(password).toMatch(/[A-Z]/);
+    expect(password).toMatch(/[0-9]/);
+    expect(password).toMatch(/[^a-zA-Z0-9]/);
+    expect(getRandomValues).toHaveBeenCalled();
+    expect(mathRandomSpy).not.toHaveBeenCalled();
+  });
+
+  it("throws when Web Crypto API is unavailable instead of falling back to Math.random", () => {
+    const mathRandomSpy = vi.spyOn(Math, "random");
+    vi.stubGlobal("crypto", undefined);
+
+    expect(() => generatePassword({ passwordLength: 16 })).toThrow(
+      /Web Crypto API/i
+    );
+    expect(mathRandomSpy).not.toHaveBeenCalled();
+  });
+
+  it("throws RangeError if a custom random() returns a non-finite number", () => {
+    expect(() =>
+      generatePassword({ passwordLength: 8, random: () => Number.NaN })
+    ).toThrow(RangeError);
+    expect(() =>
+      generatePassword({
+        passwordLength: 8,
+        random: () => Number.POSITIVE_INFINITY,
+      })
+    ).toThrow(RangeError);
+  });
 });
+
+describe("getSecureRandomIndex", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it("returns 0 immediately when max is 1 without invoking getRandomValues", () => {
+    const getRandomValues = vi.fn();
+
+    expect(getSecureRandomIndex(1, getRandomValues)).toBe(0);
+    expect(getRandomValues).not.toHaveBeenCalled();
+  });
+
+  it("discards biased values at or above the rejection limit (max = 10)", () => {
+    // 2^32 = 4294967296; 4294967296 % 10 = 6 -> limit = 4294967290
+    const getRandomValues = createSequenceRandomValues([
+      0xffffffff, // 4294967295 >= limit -> reject
+      4294967290, // limit itself -> reject
+      4294967289, // limit - 1 -> accept (4294967289 % 10 === 9)
+    ]);
+
+    const result = getSecureRandomIndex(10, getRandomValues);
+
+    expect(result).toBe(9);
+    expect(getRandomValues).toHaveBeenCalledTimes(3);
+  });
+
+  it("discards 0xffffffff when max = 3 and accepts the next unbiased value", () => {
+    // 2^32 = 4294967296; 4294967296 % 3 = 1 -> limit = 4294967295
+    const getRandomValues = createSequenceRandomValues([0xffffffff, 5]);
+
+    const result = getSecureRandomIndex(3, getRandomValues);
+
+    expect(result).toBe(2);
+    expect(getRandomValues).toHaveBeenCalledTimes(2);
+  });
+
+  it("accepts 0xffffffff on the first draw when max is a power of two", () => {
+    const getRandomValues16 = createSequenceRandomValues([0xffffffff]);
+    expect(getSecureRandomIndex(16, getRandomValues16)).toBe(15);
+    expect(getRandomValues16).toHaveBeenCalledTimes(1);
+
+    const getRandomValuesMax = createSequenceRandomValues([0xffffffff]);
+    expect(getSecureRandomIndex(0x1_0000_0000, getRandomValuesMax)).toBe(
+      0xffffffff
+    );
+    expect(getRandomValuesMax).toHaveBeenCalledTimes(1);
+  });
+
+  it("accepts providers that mutate the buffer in place and return void", () => {
+    const inPlaceProvider = vi.fn((buffer: Uint32Array) => {
+      buffer[0] = 42;
+    });
+
+    expect(getSecureRandomIndex(10, inPlaceProvider)).toBe(2);
+    expect(inPlaceProvider).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([0, -1, 1.5, Number.NaN, Number.POSITIVE_INFINITY, 0x1_0000_0001])(
+    "throws RangeError for invalid max (%s)",
+    (invalidMax) => {
+      expect(() => getSecureRandomIndex(invalidMax)).toThrow(RangeError);
+    }
+  );
+
+  it("throws when globalThis.crypto.getRandomValues is missing", () => {
+    const mathRandomSpy = vi.spyOn(Math, "random");
+    vi.stubGlobal("crypto", {});
+
+    expect(() => getSecureRandomIndex(10)).toThrow(/Web Crypto API/i);
+    expect(mathRandomSpy).not.toHaveBeenCalled();
+  });
+
+  it("returns values within [0, max) using real globalThis.crypto", () => {
+    const max = 26;
+    for (let i = 0; i < 100; i++) {
+      const value = getSecureRandomIndex(max);
+      expect(Number.isInteger(value)).toBe(true);
+      expect(value).toBeGreaterThanOrEqual(0);
+      expect(value).toBeLessThan(max);
+    }
+  });
+});
+
