@@ -1,30 +1,30 @@
 // @ts-check
-import { defineConfig, envField } from 'astro/config';
+import { defineConfig, envField } from "astro/config";
 
-import tailwindcss from '@tailwindcss/vite';
+import tailwindcss from "@tailwindcss/vite";
 
 // https://astro.build/config
 export default defineConfig({
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
   },
   env: {
     schema: {
       CHARACTERS: envField.string({
-        context: 'client',
-        access: 'public',
-        default: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ',
+        context: "client",
+        access: "public",
+        default: "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ",
       }),
       NUMBERS: envField.string({
-        context: 'client',
-        access: 'public',
-        default: '0123456789',
+        context: "client",
+        access: "public",
+        default: "0123456789",
       }),
       SYMBOLS: envField.string({
-        context: 'client',
-        access: 'public',
-        default: '!@#$%^&*()_+-=[]{}|;:,.<>?',
+        context: "client",
+        access: "public",
+        default: "!@#$%^&*()_+-=[]{}|;:,.<>?",
       }),
-    }
-  }
+    },
+  },
 });
