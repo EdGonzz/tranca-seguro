@@ -14,7 +14,10 @@ function createMockDom({
   const passwordLength = { value: length };
   const includeNumbers = { checked: useNumbers };
   const includeSpecial = { checked: useSymbols };
-  const strengthSpan = { textContent: initialStrengthLabel, style: { color: "" } };
+  const strengthSpan = {
+    textContent: initialStrengthLabel,
+    style: { color: "" },
+  };
   const passwordStrength = {
     classList: {
       add: (...names: string[]) => names.forEach((name) => classes.add(name)),
@@ -58,7 +61,11 @@ describe("updatePassword", () => {
   });
 
   it("populates password and strength indicator when Web Crypto API is available", () => {
-    const dom = createMockDom({ length: "16", useNumbers: true, useSymbols: true });
+    const dom = createMockDom({
+      length: "16",
+      useNumbers: true,
+      useSymbols: true,
+    });
 
     const ok = updatePassword();
 

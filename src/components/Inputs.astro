@@ -1,27 +1,38 @@
 <fieldset class="m-0 flex flex-col gap-2">
   <legend class="sr-only">Fortaleza de la contraseña</legend>
   <div class="flex justify-between">
-    <label
-      for="password-strength"
-      class="text-sm font-medium text-heading"
-      >Fortaleza de la contraseña</label
-    >
-    <span id="strength-span" aria-live="polite" class="text-sm font-semibold">—</span>
+    <label for="password-strength" class="text-sm font-medium text-heading">
+      Fortaleza de la contraseña
+    </label>
+    <span id="strength-span" aria-live="polite" class="text-sm font-semibold">
+      —
+    </span>
   </div>
-  <div class="h-2 bg-gray-300 rounded-full overflow-hidden" role="progressbar" aria-labelledby="strength-span">
-    <div class="h-full transition-all duration-500" id="password-strength"></div>
+  <div
+    class="h-2 bg-gray-300 rounded-full overflow-hidden"
+    role="progressbar"
+    aria-labelledby="strength-span"
+  >
+    <div
+      class="h-full transition-all duration-500"
+      id="password-strength"
+    ></div>
   </div>
 </fieldset>
 
 <fieldset class="m-0 flex flex-col gap-3">
   <legend class="sr-only">Configuración de longitud de contraseña</legend>
   <div class="flex justify-between items-center">
-    <label
-      for="password-length"
-      class="text-sm font-medium text-heading"
-      >Longitud de la contraseña</label
+    <label for="password-length" class="text-sm font-medium text-heading">
+      Longitud de la contraseña
+    </label>
+    <span
+      class="px-3 py-1 bg-primary/10 text-primary rounded-lg font-bold"
+      id="length-span"
+      aria-live="polite"
     >
-    <span class="px-3 py-1 bg-primary/10 text-primary rounded-lg font-bold" id="length-span" aria-live="polite">16</span>
+      16
+    </span>
   </div>
   <input
     id="password-length"
@@ -38,8 +49,10 @@
   <div class="flex justify-between">
     <span
       id="password-length-value"
-      class="text-sm text-slate-600 dark:text-slate-400">8</span
+      class="text-sm text-slate-600 dark:text-slate-400"
     >
+      8
+    </span>
     <span class="text-sm text-slate-600 dark:text-slate-400">32</span>
   </div>
 </fieldset>
@@ -59,8 +72,10 @@
     <div class="ml-3 text-sm">
       <label
         class="font-medium text-slate-700 dark:text-slate-300"
-        for="include-numbers">Incluir números (0-9)</label
+        for="include-numbers"
       >
+        Incluir números (0-9)
+      </label>
     </div>
   </div>
 
@@ -77,8 +92,10 @@
     <div class="ml-3 text-sm">
       <label
         class="font-medium text-slate-700 dark:text-slate-300"
-        for="include-special">Incluir caracteres especiales (!@#$...)</label
+        for="include-special"
       >
+        Incluir caracteres especiales (!@#$...)
+      </label>
     </div>
   </div>
 </fieldset>
@@ -100,7 +117,7 @@
   $passwordLength.addEventListener("input", () => {
     $lengthSpan.textContent = $passwordLength.value;
     updatePassword();
-  }); 
+  });
 
   $includeNumbers.addEventListener("input", () => {
     updatePassword();

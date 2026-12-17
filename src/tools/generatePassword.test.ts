@@ -66,7 +66,13 @@ describe("generatePassword", () => {
     expect(generatePassword({ passwordLength: -5, random })).toBe("");
   });
 
-  it.each([Number.NaN, Number.POSITIVE_INFINITY, Number.NEGATIVE_INFINITY, 2.5, 16.1])(
+  it.each([
+    Number.NaN,
+    Number.POSITIVE_INFINITY,
+    Number.NEGATIVE_INFINITY,
+    2.5,
+    16.1,
+  ])(
     "throws RangeError when passwordLength is not a finite integer (%s)",
     (invalidLength) => {
       const random = createSeededRandom(13);
@@ -172,9 +178,8 @@ describe("generatePassword", () => {
       SYMBOLS: "!@#",
     }));
 
-    const { generatePassword: generateWithNonAscii } = await import(
-      "./generatePassword"
-    );
+    const { generatePassword: generateWithNonAscii } =
+      await import("./generatePassword");
     const password = generateWithNonAscii({
       passwordLength: 16,
       useNumbers: false,
@@ -194,9 +199,8 @@ describe("generatePassword", () => {
       SYMBOLS: "!@#",
     }));
 
-    const { generatePassword: generateWithCaseless } = await import(
-      "./generatePassword"
-    );
+    const { generatePassword: generateWithCaseless } =
+      await import("./generatePassword");
     const password = generateWithCaseless({
       passwordLength: 12,
       useNumbers: false,
@@ -442,4 +446,3 @@ describe("getSecureRandomIndex", () => {
     }
   });
 });
-
